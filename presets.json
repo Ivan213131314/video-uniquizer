@@ -1,92 +1,113 @@
 {
-  "light": {
-    "zoom": [1.06, 1.12],
-    "rotate": [-3.5, 3.5],
-    "crop_shift_x": [-0.35, 0.35],
-    "crop_shift_y": [-0.28, 0.28],
-    "brightness": [-0.04, 0.04],
-    "contrast": [0.96, 1.07],
-    "saturation": [0.82, 1.28],
-    "gamma": [0.88, 1.12],
-    "hue": [-5.0, 5.0],
-    "noise": [2, 4],
-    "speed": [0.96, 1.045],
-    "volume": [0.9, 1.12],
-    "audio_noise": [0.00025, 0.001],
-    "audio_volume_pulse": [0.008, 0.02],
-    "audio_volume_period": [2.4, 6.0],
-    "trim_start": [0, 0.7],
-    "crf": [22, 25],
-    "maxrate": "10M",
-    "edge_frame_probability": 0.45,
-    "edge_frame_opacity": [0.01, 0.018],
-    "edge_frame_size": [0.01, 0.022],
-    "soft_blur": [0.12, 0.28],
-    "flash_text_probability": 1.0,
-    "flash_text_duration": [0.1, 0.5],
-    "flash_text_opacity": [0.01, 0.025],
-    "flash_text_period": [5.0, 12.0],
-    "flash_text_fontsize": [18, 34],
-    "hflip_probability": 0.1
-  },
-  "medium": {
-    "zoom": [1.1, 1.22],
-    "rotate": [-6.0, 6.0],
-    "crop_shift_x": [-0.55, 0.55],
-    "crop_shift_y": [-0.45, 0.45],
-    "brightness": [-0.07, 0.07],
-    "contrast": [0.93, 1.12],
-    "saturation": [0.68, 1.5],
-    "gamma": [0.8, 1.22],
-    "hue": [-10.0, 10.0],
-    "noise": [3, 6],
-    "speed": [0.93, 1.08],
-    "volume": [0.84, 1.18],
-    "audio_noise": [0.00035, 0.0015],
-    "audio_volume_pulse": [0.012, 0.03],
-    "audio_volume_period": [1.8, 5.2],
-    "trim_start": [0, 1.2],
-    "crf": [23, 26],
-    "maxrate": "14M",
-    "edge_frame_probability": 0.65,
-    "edge_frame_opacity": [0.01, 0.02],
-    "edge_frame_size": [0.012, 0.026],
-    "soft_blur": [0.18, 0.38],
-    "flash_text_probability": 1.0,
-    "flash_text_duration": [0.12, 0.75],
-    "flash_text_opacity": [0.012, 0.032],
-    "flash_text_period": [4.5, 10.0],
-    "flash_text_fontsize": [20, 40],
-    "hflip_probability": 0.22
-  },
-  "strong": {
-    "zoom": [1.16, 1.34],
-    "rotate": [-9.0, 9.0],
-    "crop_shift_x": [-0.7, 0.7],
-    "crop_shift_y": [-0.6, 0.6],
-    "brightness": [-0.1, 0.1],
-    "contrast": [0.9, 1.15],
-    "saturation": [0.5, 1.75],
-    "gamma": [0.72, 1.34],
-    "hue": [-16.0, 16.0],
-    "noise": [4, 8],
-    "speed": [0.88, 1.14],
-    "volume": [0.78, 1.24],
-    "audio_noise": [0.00045, 0.0022],
-    "audio_volume_pulse": [0.016, 0.04],
-    "audio_volume_period": [1.4, 4.8],
-    "trim_start": [0, 1.8],
-    "crf": [24, 28],
-    "maxrate": "18M",
-    "edge_frame_probability": 0.8,
-    "edge_frame_opacity": [0.012, 0.02],
-    "edge_frame_size": [0.014, 0.03],
-    "soft_blur": [0.22, 0.5],
-    "flash_text_probability": 1.0,
-    "flash_text_duration": [0.15, 1.0],
-    "flash_text_opacity": [0.014, 0.04],
-    "flash_text_period": [4.0, 9.0],
-    "flash_text_fontsize": [22, 46],
-    "hflip_probability": 0.35
-  }
+  "zoom": [
+    1.16,
+    1.34
+  ],
+  "rotate": [
+    -9.0,
+    9.0
+  ],
+  "crop_shift_x": [
+    -0.7,
+    0.7
+  ],
+  "crop_shift_y": [
+    -0.6,
+    0.6
+  ],
+  "brightness": [
+    -0.1,
+    0.1
+  ],
+  "contrast": [
+    0.9,
+    1.15
+  ],
+  "saturation": [
+    0.5,
+    1.75
+  ],
+  "gamma": [
+    0.72,
+    1.34
+  ],
+  "hue": [
+    -16.0,
+    16.0
+  ],
+  "noise": [
+    4,
+    8
+  ],
+  "speed": [
+    0.88,
+    1.14
+  ],
+  "volume": [
+    0.78,
+    1.24
+  ],
+  "audio_noise": [
+    0.00045,
+    0.0022
+  ],
+  "audio_noise_colors": [
+    "white",
+    "pink",
+    "brown"
+  ],
+  "audio_volume_pulse": [
+    0.016,
+    0.04
+  ],
+  "audio_volume_period": [
+    1.4,
+    4.8
+  ],
+  "trim_start": [
+    0,
+    1.8
+  ],
+  "crf": [
+    24,
+    28
+  ],
+  "maxrate": "18M",
+  "edge_frame_probability": 0.8,
+  "edge_frame_opacity": [
+    0.012,
+    0.02
+  ],
+  "edge_frame_size": [
+    0.014,
+    0.03
+  ],
+  "unsharp_probability": 0.7,
+  "unsharp": [
+    0.5,
+    1.0
+  ],
+  "blur": [
+    0.22,
+    0.5
+  ],
+  "flash_text_alphabet": "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
+  "flash_text_probability": 1.0,
+  "flash_text_duration": [
+    0.15,
+    1.0
+  ],
+  "flash_text_opacity": [
+    0.02,
+    0.2
+  ],
+  "flash_text_period": [
+    4.0,
+    9.0
+  ],
+  "flash_text_fontsize": [
+    22,
+    55
+  ],
+  "hflip_probability": 0.35
 }

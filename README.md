@@ -6,7 +6,7 @@
 
 ## Что меняется
 
-По умолчанию используется агрессивный пресет `strong`. Он рандомизирует:
+Все диапазоны берутся из одного файла `presets.json`. Скрипт рандомизирует:
 
 - сильнее выраженный zoom и crop;
 - поворот кадра;
@@ -24,7 +24,7 @@
 - CRF качества;
 - ограничение bitrate через `-maxrate/-bufsize`, чтобы файлы не раздувались из-за шумов.
 
-Если результат кажется слишком сильным, можно вручную запустить `--preset medium` или `--preset light`.
+Если результат кажется слишком сильным или слабым, меняйте диапазоны прямо в `presets.json`.
 
 ## Структура
 
@@ -87,19 +87,6 @@ How many variants per video? [3]:
 
 ```powershell
 python uniquize.py --count 3
-```
-
-Сделать 5 вариантов с самым сильным пресетом:
-
-```powershell
-python uniquize.py --count 5 --preset strong
-```
-
-Сделать менее агрессивные варианты:
-
-```powershell
-python uniquize.py --count 5 --preset medium
-python uniquize.py --count 5 --preset light
 ```
 
 Сделать vertical layout 1080x1920 с размытым фоном:
@@ -171,15 +158,14 @@ output/003.mp4
 
 ## presets.json
 
-Диапазоны эффектов лежат в `presets.json`. Можно усилить или ослабить:
+Диапазоны эффектов лежат в одном объекте `presets.json`. Можно усилить или ослабить:
 
 ```json
-"strong": {
+{
   "zoom": [1.16, 1.34],
   "rotate": [-9.0, 9.0],
-  "contrast": [0.9, 1.15],
-  "saturation": [0.5, 1.75],
   "noise": [4, 8],
+  "unsharp_probability": 0.7,
   "audio_noise": [0.00045, 0.0022],
   "edge_frame_probability": 0.8,
   "flash_text_opacity": [0.014, 0.04],
@@ -195,7 +181,7 @@ output/003.mp4
 "hflip_probability": 0
 ```
 
-Если `presets.json` отсутствует или сломан, скрипт использует встроенные значения.
+Если `presets.json` отсутствует, сломан или в нем не хватает ключей, скрипт остановится с ошибкой.
 
 ## Важно
 

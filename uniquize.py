@@ -8,7 +8,6 @@ import secrets
 import shutil
 import subprocess
 import sys
-from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
@@ -17,101 +16,40 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".webm"}
 SUPPORTED_OUTPUT_EXTENSIONS = {"mp4"}
 
-DEFAULT_PRESET_NAME = "strong"
 DEFAULT_COUNT = 3
-FLASH_TEXT_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-
-DEFAULT_PRESETS: dict[str, dict[str, Any]] = {
-    "light": {
-        "zoom": [1.06, 1.12],
-        "rotate": [-3.5, 3.5],
-        "crop_shift_x": [-0.35, 0.35],
-        "crop_shift_y": [-0.28, 0.28],
-        "brightness": [-0.04, 0.04],
-        "contrast": [0.96, 1.07],
-        "saturation": [0.82, 1.28],
-        "gamma": [0.88, 1.12],
-        "hue": [-5.0, 5.0],
-        "noise": [2, 4],
-        "speed": [0.96, 1.045],
-        "volume": [0.90, 1.12],
-        "audio_noise": [0.00025, 0.0010],
-        "audio_volume_pulse": [0.008, 0.020],
-        "audio_volume_period": [2.4, 6.0],
-        "trim_start": [0, 0.7],
-        "crf": [22, 25],
-        "maxrate": "10M",
-        "edge_frame_probability": 0.45,
-        "edge_frame_opacity": [0.010, 0.018],
-        "edge_frame_size": [0.010, 0.022],
-        "soft_blur": [0.12, 0.28],
-        "flash_text_probability": 1.0,
-        "flash_text_duration": [0.10, 0.50],
-        "flash_text_opacity": [0.010, 0.025],
-        "flash_text_period": [5.0, 12.0],
-        "flash_text_fontsize": [18, 34],
-        "hflip_probability": 0.10,
-    },
-    "medium": {
-        "zoom": [1.10, 1.22],
-        "rotate": [-6.0, 6.0],
-        "crop_shift_x": [-0.55, 0.55],
-        "crop_shift_y": [-0.45, 0.45],
-        "brightness": [-0.07, 0.07],
-        "contrast": [0.93, 1.12],
-        "saturation": [0.68, 1.50],
-        "gamma": [0.80, 1.22],
-        "hue": [-10.0, 10.0],
-        "noise": [3, 6],
-        "speed": [0.93, 1.08],
-        "volume": [0.84, 1.18],
-        "audio_noise": [0.00035, 0.0015],
-        "audio_volume_pulse": [0.012, 0.030],
-        "audio_volume_period": [1.8, 5.2],
-        "trim_start": [0, 1.2],
-        "crf": [23, 26],
-        "maxrate": "14M",
-        "edge_frame_probability": 0.65,
-        "edge_frame_opacity": [0.010, 0.020],
-        "edge_frame_size": [0.012, 0.026],
-        "soft_blur": [0.18, 0.38],
-        "flash_text_probability": 1.0,
-        "flash_text_duration": [0.12, 0.75],
-        "flash_text_opacity": [0.012, 0.032],
-        "flash_text_period": [4.5, 10.0],
-        "flash_text_fontsize": [20, 40],
-        "hflip_probability": 0.22,
-    },
-    "strong": {
-        "zoom": [1.16, 1.34],
-        "rotate": [-9.0, 9.0],
-        "crop_shift_x": [-0.70, 0.70],
-        "crop_shift_y": [-0.60, 0.60],
-        "brightness": [-0.10, 0.10],
-        "contrast": [0.90, 1.15],
-        "saturation": [0.50, 1.75],
-        "gamma": [0.72, 1.34],
-        "hue": [-16.0, 16.0],
-        "noise": [4, 8],
-        "speed": [0.88, 1.14],
-        "volume": [0.78, 1.24],
-        "audio_noise": [0.00045, 0.0022],
-        "audio_volume_pulse": [0.016, 0.040],
-        "audio_volume_period": [1.4, 4.8],
-        "trim_start": [0, 1.8],
-        "crf": [24, 28],
-        "maxrate": "18M",
-        "edge_frame_probability": 0.80,
-        "edge_frame_opacity": [0.012, 0.020],
-        "edge_frame_size": [0.014, 0.030],
-        "soft_blur": [0.22, 0.50],
-        "flash_text_probability": 1.0,
-        "flash_text_duration": [0.15, 1.00],
-        "flash_text_opacity": [0.014, 0.040],
-        "flash_text_period": [4.0, 9.0],
-        "flash_text_fontsize": [22, 46],
-        "hflip_probability": 0.35,
-    },
+REQUIRED_CONFIG_KEYS = {
+    "zoom",
+    "rotate",
+    "crop_shift_x",
+    "crop_shift_y",
+    "brightness",
+    "contrast",
+    "saturation",
+    "gamma",
+    "hue",
+    "noise",
+    "speed",
+    "volume",
+    "audio_noise",
+    "audio_noise_colors",
+    "audio_volume_pulse",
+    "audio_volume_period",
+    "trim_start",
+    "crf",
+    "maxrate",
+    "edge_frame_probability",
+    "edge_frame_opacity",
+    "edge_frame_size",
+    "unsharp_probability",
+    "unsharp",
+    "blur",
+    "flash_text_alphabet",
+    "flash_text_probability",
+    "flash_text_duration",
+    "flash_text_opacity",
+    "flash_text_period",
+    "flash_text_fontsize",
+    "hflip_probability",
 }
 
 
@@ -171,12 +109,6 @@ def parse_args() -> argparse.Namespace:
         help=f"variants per input video; default: {DEFAULT_COUNT}",
     )
     parser.add_argument(
-        "--preset",
-        choices=("light", "medium", "strong"),
-        default=DEFAULT_PRESET_NAME,
-        help=f"variation intensity; default: {DEFAULT_PRESET_NAME}",
-    )
-    parser.add_argument(
         "--blur-bg",
         action="store_true",
         help="place the video on a 1080x1920 blurred background layout",
@@ -197,7 +129,7 @@ def parse_args() -> argparse.Namespace:
         "--trim-start-max",
         type=non_negative_float,
         default=None,
-        help="override preset maximum random trim from the beginning, in seconds",
+        help="override config maximum random trim from the beginning, in seconds",
     )
     parser.add_argument(
         "--seed",
@@ -209,13 +141,13 @@ def parse_args() -> argparse.Namespace:
         "--crf",
         type=crf_value,
         default=None,
-        help="override random CRF from the preset",
+        help="override random CRF from the config",
     )
     parser.add_argument(
         "--maxrate",
         type=bitrate_value,
         default=None,
-        help="override preset video bitrate cap, for example 12M or 18000K",
+        help="override config video bitrate cap, for example 12M or 18000K",
     )
     parser.add_argument(
         "--dry-run",
@@ -250,28 +182,38 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def load_presets(path: Path) -> dict[str, dict[str, Any]]:
+def load_config(path: Path) -> dict[str, Any] | None:
     if not path.exists():
-        print(f"presets.json not found, using built-in defaults: {path}")
-        return deepcopy(DEFAULT_PRESETS)
+        print(f"presets.json not found: {path}")
+        return None
 
     try:
         with path.open("r", encoding="utf-8") as file:
             loaded = json.load(file)
     except (OSError, json.JSONDecodeError) as exc:
-        print(f"Could not read presets.json, using built-in defaults: {exc}")
-        return deepcopy(DEFAULT_PRESETS)
+        print(f"Could not read presets.json: {exc}")
+        return None
 
-    presets = deepcopy(DEFAULT_PRESETS)
-    for name, defaults in DEFAULT_PRESETS.items():
-        user_values = loaded.get(name)
-        if not isinstance(user_values, dict):
-            continue
-        merged = defaults.copy()
-        merged.update(user_values)
-        presets[name] = merged
+    if not isinstance(loaded, dict):
+        print("presets.json must contain one JSON object.")
+        return None
 
-    return presets
+    missing = sorted(REQUIRED_CONFIG_KEYS - set(loaded))
+    if missing:
+        print("presets.json is missing required keys:")
+        for key in missing:
+            print(f"  - {key}")
+        return None
+
+    if not isinstance(loaded["audio_noise_colors"], list) or not loaded["audio_noise_colors"]:
+        print("presets.json key audio_noise_colors must be a non-empty array.")
+        return None
+
+    if not isinstance(loaded["flash_text_alphabet"], str) or not loaded["flash_text_alphabet"]:
+        print("presets.json key flash_text_alphabet must be a non-empty string.")
+        return None
+
+    return loaded
 
 
 def prompt_count(default: int = DEFAULT_COUNT) -> int:
@@ -363,9 +305,9 @@ def sample_probability(rng: random.Random, preset: dict[str, Any], key: str) -> 
     return rng.random() < float(preset.get(key, 0.0))
 
 
-def random_flash_text(rng: random.Random) -> str:
+def random_flash_text(rng: random.Random, alphabet: str) -> str:
     length = rng.randint(4, 10)
-    return "".join(rng.choice(FLASH_TEXT_ALPHABET) for _ in range(length))
+    return "".join(rng.choice(alphabet) for _ in range(length))
 
 
 def random_hex_color(rng: random.Random) -> str:
@@ -373,14 +315,13 @@ def random_hex_color(rng: random.Random) -> str:
 
 
 def safe_zoom(sampled_zoom: float, rotate_degrees: float) -> float:
-    # Tall 9:16 videos need meaningful zoom reserve when rotation is strong.
+    # Tall 9:16 videos need meaningful zoom reserve when rotation is large.
     needed_for_rotation = 1.0 + abs(rotate_degrees) * 0.047 + 0.015
     return round(max(sampled_zoom, needed_for_rotation), 4)
 
 
 def generate_parameters(
-    preset_name: str,
-    preset: dict[str, Any],
+    config: dict[str, Any],
     rng: random.Random,
     variant_seed: int,
     trim_start_max: float | None,
@@ -390,63 +331,64 @@ def generate_parameters(
     overlay: bool,
     overlay_text: str | None,
 ) -> dict[str, Any]:
-    rotate = sample_float(rng, preset, "rotate", 4)
-    sampled_zoom = sample_float(rng, preset, "zoom", 4)
+    rotate = sample_float(rng, config, "rotate", 4)
+    sampled_zoom = sample_float(rng, config, "zoom", 4)
 
     if trim_start_max is None:
-        trim_start = sample_float(rng, preset, "trim_start", 3)
+        trim_start = sample_float(rng, config, "trim_start", 3)
     else:
         trim_start = round(rng.uniform(0.0, trim_start_max), 3)
 
-    edge_frame_probability = float(
-        preset.get("edge_frame_probability", preset.get("vignette_probability", 0.0))
-    )
+    edge_frame_probability = float(config.get("edge_frame_probability", 0.0))
     edge_frame = rng.random() < edge_frame_probability
-    flash_text = sample_probability(rng, preset, "flash_text_probability")
-    flash_text_period = sample_float(rng, preset, "flash_text_period", 3)
+    flash_text = sample_probability(rng, config, "flash_text_probability")
+    flash_text_period = sample_float(rng, config, "flash_text_period", 3)
+    audio_noise_colors = [str(color) for color in config["audio_noise_colors"]]
+    flash_text_alphabet = str(config["flash_text_alphabet"])
 
     params: dict[str, Any] = {
-        "preset": preset_name,
         "blur_bg": blur_bg,
         "zoom": safe_zoom(sampled_zoom, rotate),
         "sampled_zoom": sampled_zoom,
         "rotate": rotate,
-        "crop_shift_x": sample_float(rng, preset, "crop_shift_x", 4),
-        "crop_shift_y": sample_float(rng, preset, "crop_shift_y", 4),
-        "brightness": sample_float(rng, preset, "brightness", 4),
-        "contrast": sample_float(rng, preset, "contrast", 4),
-        "saturation": sample_float(rng, preset, "saturation", 4),
-        "gamma": sample_float(rng, preset, "gamma", 4),
-        "hue": sample_float(rng, preset, "hue", 4),
-        "noise": sample_int(rng, preset, "noise"),
-        "speed": sample_float(rng, preset, "speed", 4),
-        "volume": sample_float(rng, preset, "volume", 4),
-        "audio_noise": sample_float(rng, preset, "audio_noise", 6),
-        "audio_noise_color": rng.choice(("white", "pink", "brown")),
-        "audio_volume_pulse": sample_float(rng, preset, "audio_volume_pulse", 4),
-        "audio_volume_period": sample_float(rng, preset, "audio_volume_period", 3),
+        "crop_shift_x": sample_float(rng, config, "crop_shift_x", 4),
+        "crop_shift_y": sample_float(rng, config, "crop_shift_y", 4),
+        "brightness": sample_float(rng, config, "brightness", 4),
+        "contrast": sample_float(rng, config, "contrast", 4),
+        "saturation": sample_float(rng, config, "saturation", 4),
+        "gamma": sample_float(rng, config, "gamma", 4),
+        "hue": sample_float(rng, config, "hue", 4),
+        "noise": sample_int(rng, config, "noise"),
+        "speed": sample_float(rng, config, "speed", 4),
+        "volume": sample_float(rng, config, "volume", 4),
+        "audio_noise": sample_float(rng, config, "audio_noise", 6),
+        "audio_noise_color": rng.choice(audio_noise_colors),
+        "audio_volume_pulse": sample_float(rng, config, "audio_volume_pulse", 4),
+        "audio_volume_period": sample_float(rng, config, "audio_volume_period", 3),
         "audio_volume_phase": round(rng.uniform(0.0, 6.283185), 4),
         "trim_start": trim_start,
         "crf": (
-            crf_override if crf_override is not None else sample_int(rng, preset, "crf")
+            crf_override if crf_override is not None else sample_int(rng, config, "crf")
         ),
-        "maxrate": maxrate_override or str(preset.get("maxrate", "18M")).upper(),
+        "maxrate": maxrate_override or str(config.get("maxrate", "18M")).upper(),
         "seed": variant_seed,
         "edge_frame": edge_frame,
         "edge_frame_opacity": (
-            sample_float(rng, preset, "edge_frame_opacity", 4) if edge_frame else 0.0
+            sample_float(rng, config, "edge_frame_opacity", 4) if edge_frame else 0.0
         ),
         "edge_frame_size": (
-            sample_float(rng, preset, "edge_frame_size", 4) if edge_frame else 0.0
+            sample_float(rng, config, "edge_frame_size", 4) if edge_frame else 0.0
         ),
         "flash_text": flash_text,
-        "flash_text_value": random_flash_text(rng) if flash_text else None,
+        "flash_text_value": (
+            random_flash_text(rng, flash_text_alphabet) if flash_text else None
+        ),
         "flash_text_color": random_hex_color(rng) if flash_text else "0xFFFFFF",
         "flash_text_opacity": (
-            sample_float(rng, preset, "flash_text_opacity", 4) if flash_text else 0.0
+            sample_float(rng, config, "flash_text_opacity", 4) if flash_text else 0.0
         ),
         "flash_text_duration": (
-            sample_float(rng, preset, "flash_text_duration", 3) if flash_text else 0.0
+            sample_float(rng, config, "flash_text_duration", 3) if flash_text else 0.0
         ),
         "flash_text_period": flash_text_period,
         "flash_text_offset": (
@@ -455,28 +397,19 @@ def generate_parameters(
         "flash_text_x": round(rng.uniform(0.06, 0.88), 4) if flash_text else 0.0,
         "flash_text_y": round(rng.uniform(0.08, 0.88), 4) if flash_text else 0.0,
         "flash_text_fontsize": (
-            sample_int(rng, preset, "flash_text_fontsize") if flash_text else 0
+            sample_int(rng, config, "flash_text_fontsize") if flash_text else 0
         ),
         "unsharp": 0.0,
         "blur": 0.0,
         "overlay": overlay,
         "overlay_text": normalize_overlay_text(overlay_text) if overlay else None,
-        "hflip": rng.random() < float(preset.get("hflip_probability", 0.0)),
+        "hflip": rng.random() < float(config.get("hflip_probability", 0.0)),
     }
 
-    if preset_name == "light":
-        if rng.random() < 0.60:
-            params["unsharp"] = round(rng.uniform(0.25, 0.50), 3)
-    elif preset_name == "medium":
-        if rng.random() < 0.75:
-            params["unsharp"] = round(rng.uniform(0.35, 0.75), 3)
-        else:
-            params["blur"] = sample_float(rng, preset, "soft_blur", 3)
+    if rng.random() < float(config.get("unsharp_probability", 0.0)):
+        params["unsharp"] = sample_float(rng, config, "unsharp", 3)
     else:
-        if rng.random() < 0.70:
-            params["unsharp"] = round(rng.uniform(0.50, 1.00), 3)
-        else:
-            params["blur"] = sample_float(rng, preset, "soft_blur", 3)
+        params["blur"] = sample_float(rng, config, "blur", 3)
 
     return params
 
@@ -827,15 +760,14 @@ def run_variant(command: list[str]) -> tuple[bool, str]:
 def process_videos(
     videos: list[Path],
     output_dir: Path,
-    presets: dict[str, dict[str, Any]],
+    config: dict[str, Any],
     args: argparse.Namespace,
 ) -> None:
-    preset = presets[args.preset]
     count = args.count if args.count is not None else DEFAULT_COUNT
     base_seed = args.seed if args.seed is not None else secrets.randbits(32)
     seed_rng = random.Random(base_seed)
 
-    print(f"Using preset: {args.preset}")
+    print("Using config: presets.json")
     print(f"Base seed: {base_seed}")
     if args.dry_run:
         print("Dry run enabled. Commands will not be executed.")
@@ -851,8 +783,7 @@ def process_videos(
             variant_seed = seed_rng.randrange(0, 2**32)
             rng = random.Random(variant_seed)
             params = generate_parameters(
-                args.preset,
-                preset,
+                config,
                 rng,
                 variant_seed,
                 args.trim_start_max,
@@ -919,12 +850,11 @@ def main() -> int:
     if not check_required_tools():
         return 1
 
-    presets = load_presets(SCRIPT_DIR / "presets.json")
-    if args.preset not in presets:
-        print(f"Preset not found: {args.preset}")
+    config = load_config(SCRIPT_DIR / "presets.json")
+    if config is None:
         return 2
 
-    process_videos(videos, output_dir, presets, args)
+    process_videos(videos, output_dir, config, args)
     print("\nFinished.")
     return 0
 
