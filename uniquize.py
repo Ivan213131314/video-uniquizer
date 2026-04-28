@@ -19,63 +19,97 @@ SUPPORTED_OUTPUT_EXTENSIONS = {"mp4"}
 
 DEFAULT_PRESET_NAME = "strong"
 DEFAULT_COUNT = 3
+FLASH_TEXT_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 DEFAULT_PRESETS: dict[str, dict[str, Any]] = {
     "light": {
         "zoom": [1.06, 1.12],
-        "rotate": [-2.0, 2.0],
+        "rotate": [-3.5, 3.5],
         "crop_shift_x": [-0.35, 0.35],
         "crop_shift_y": [-0.28, 0.28],
         "brightness": [-0.04, 0.04],
-        "contrast": [0.90, 1.18],
+        "contrast": [0.96, 1.07],
         "saturation": [0.82, 1.28],
         "gamma": [0.88, 1.12],
         "hue": [-5.0, 5.0],
         "noise": [2, 4],
         "speed": [0.96, 1.045],
         "volume": [0.90, 1.12],
+        "audio_noise": [0.00025, 0.0010],
+        "audio_volume_pulse": [0.008, 0.020],
+        "audio_volume_period": [2.4, 6.0],
         "trim_start": [0, 0.7],
         "crf": [22, 25],
         "maxrate": "10M",
-        "vignette_probability": 0.65,
+        "edge_frame_probability": 0.45,
+        "edge_frame_opacity": [0.010, 0.018],
+        "edge_frame_size": [0.010, 0.022],
+        "soft_blur": [0.12, 0.28],
+        "flash_text_probability": 1.0,
+        "flash_text_duration": [0.10, 0.50],
+        "flash_text_opacity": [0.010, 0.025],
+        "flash_text_period": [5.0, 12.0],
+        "flash_text_fontsize": [18, 34],
         "hflip_probability": 0.10,
     },
     "medium": {
         "zoom": [1.10, 1.22],
-        "rotate": [-4.0, 4.0],
+        "rotate": [-6.0, 6.0],
         "crop_shift_x": [-0.55, 0.55],
         "crop_shift_y": [-0.45, 0.45],
         "brightness": [-0.07, 0.07],
-        "contrast": [0.82, 1.30],
+        "contrast": [0.93, 1.12],
         "saturation": [0.68, 1.50],
         "gamma": [0.80, 1.22],
         "hue": [-10.0, 10.0],
         "noise": [3, 6],
         "speed": [0.93, 1.08],
         "volume": [0.84, 1.18],
+        "audio_noise": [0.00035, 0.0015],
+        "audio_volume_pulse": [0.012, 0.030],
+        "audio_volume_period": [1.8, 5.2],
         "trim_start": [0, 1.2],
         "crf": [23, 26],
         "maxrate": "14M",
-        "vignette_probability": 0.85,
+        "edge_frame_probability": 0.65,
+        "edge_frame_opacity": [0.010, 0.020],
+        "edge_frame_size": [0.012, 0.026],
+        "soft_blur": [0.18, 0.38],
+        "flash_text_probability": 1.0,
+        "flash_text_duration": [0.12, 0.75],
+        "flash_text_opacity": [0.012, 0.032],
+        "flash_text_period": [4.5, 10.0],
+        "flash_text_fontsize": [20, 40],
         "hflip_probability": 0.22,
     },
     "strong": {
         "zoom": [1.16, 1.34],
-        "rotate": [-6.0, 6.0],
+        "rotate": [-9.0, 9.0],
         "crop_shift_x": [-0.70, 0.70],
         "crop_shift_y": [-0.60, 0.60],
         "brightness": [-0.10, 0.10],
-        "contrast": [0.74, 1.42],
+        "contrast": [0.90, 1.15],
         "saturation": [0.50, 1.75],
         "gamma": [0.72, 1.34],
         "hue": [-16.0, 16.0],
         "noise": [4, 8],
         "speed": [0.88, 1.14],
         "volume": [0.78, 1.24],
+        "audio_noise": [0.00045, 0.0022],
+        "audio_volume_pulse": [0.016, 0.040],
+        "audio_volume_period": [1.4, 4.8],
         "trim_start": [0, 1.8],
         "crf": [24, 28],
         "maxrate": "18M",
-        "vignette_probability": 0.95,
+        "edge_frame_probability": 0.80,
+        "edge_frame_opacity": [0.012, 0.020],
+        "edge_frame_size": [0.014, 0.030],
+        "soft_blur": [0.22, 0.50],
+        "flash_text_probability": 1.0,
+        "flash_text_duration": [0.15, 1.00],
+        "flash_text_opacity": [0.014, 0.040],
+        "flash_text_period": [4.0, 9.0],
+        "flash_text_fontsize": [22, 46],
         "hflip_probability": 0.35,
     },
 }
@@ -325,6 +359,19 @@ def sample_int(rng: random.Random, preset: dict[str, Any], key: str) -> int:
     return rng.randint(int(low), int(high))
 
 
+def sample_probability(rng: random.Random, preset: dict[str, Any], key: str) -> bool:
+    return rng.random() < float(preset.get(key, 0.0))
+
+
+def random_flash_text(rng: random.Random) -> str:
+    length = rng.randint(4, 10)
+    return "".join(rng.choice(FLASH_TEXT_ALPHABET) for _ in range(length))
+
+
+def random_hex_color(rng: random.Random) -> str:
+    return f"0x{rng.randrange(0, 0xFFFFFF + 1):06X}"
+
+
 def safe_zoom(sampled_zoom: float, rotate_degrees: float) -> float:
     # Tall 9:16 videos need meaningful zoom reserve when rotation is strong.
     needed_for_rotation = 1.0 + abs(rotate_degrees) * 0.047 + 0.015
@@ -351,6 +398,13 @@ def generate_parameters(
     else:
         trim_start = round(rng.uniform(0.0, trim_start_max), 3)
 
+    edge_frame_probability = float(
+        preset.get("edge_frame_probability", preset.get("vignette_probability", 0.0))
+    )
+    edge_frame = rng.random() < edge_frame_probability
+    flash_text = sample_probability(rng, preset, "flash_text_probability")
+    flash_text_period = sample_float(rng, preset, "flash_text_period", 3)
+
     params: dict[str, Any] = {
         "preset": preset_name,
         "blur_bg": blur_bg,
@@ -367,21 +421,48 @@ def generate_parameters(
         "noise": sample_int(rng, preset, "noise"),
         "speed": sample_float(rng, preset, "speed", 4),
         "volume": sample_float(rng, preset, "volume", 4),
+        "audio_noise": sample_float(rng, preset, "audio_noise", 6),
+        "audio_noise_color": rng.choice(("white", "pink", "brown")),
+        "audio_volume_pulse": sample_float(rng, preset, "audio_volume_pulse", 4),
+        "audio_volume_period": sample_float(rng, preset, "audio_volume_period", 3),
+        "audio_volume_phase": round(rng.uniform(0.0, 6.283185), 4),
         "trim_start": trim_start,
-        "crf": crf_override if crf_override is not None else sample_int(rng, preset, "crf"),
+        "crf": (
+            crf_override if crf_override is not None else sample_int(rng, preset, "crf")
+        ),
         "maxrate": maxrate_override or str(preset.get("maxrate", "18M")).upper(),
         "seed": variant_seed,
-        "vignette": rng.random() < float(preset.get("vignette_probability", 0.0)),
-        "vignette_angle": None,
+        "edge_frame": edge_frame,
+        "edge_frame_opacity": (
+            sample_float(rng, preset, "edge_frame_opacity", 4) if edge_frame else 0.0
+        ),
+        "edge_frame_size": (
+            sample_float(rng, preset, "edge_frame_size", 4) if edge_frame else 0.0
+        ),
+        "flash_text": flash_text,
+        "flash_text_value": random_flash_text(rng) if flash_text else None,
+        "flash_text_color": random_hex_color(rng) if flash_text else "0xFFFFFF",
+        "flash_text_opacity": (
+            sample_float(rng, preset, "flash_text_opacity", 4) if flash_text else 0.0
+        ),
+        "flash_text_duration": (
+            sample_float(rng, preset, "flash_text_duration", 3) if flash_text else 0.0
+        ),
+        "flash_text_period": flash_text_period,
+        "flash_text_offset": (
+            round(rng.uniform(0.0, flash_text_period), 3) if flash_text else 0.0
+        ),
+        "flash_text_x": round(rng.uniform(0.06, 0.88), 4) if flash_text else 0.0,
+        "flash_text_y": round(rng.uniform(0.08, 0.88), 4) if flash_text else 0.0,
+        "flash_text_fontsize": (
+            sample_int(rng, preset, "flash_text_fontsize") if flash_text else 0
+        ),
         "unsharp": 0.0,
         "blur": 0.0,
         "overlay": overlay,
         "overlay_text": normalize_overlay_text(overlay_text) if overlay else None,
         "hflip": rng.random() < float(preset.get("hflip_probability", 0.0)),
     }
-
-    if params["vignette"]:
-        params["vignette_angle"] = rng.randint(5, 8)
 
     if preset_name == "light":
         if rng.random() < 0.60:
@@ -390,18 +471,31 @@ def generate_parameters(
         if rng.random() < 0.75:
             params["unsharp"] = round(rng.uniform(0.35, 0.75), 3)
         else:
-            params["blur"] = 1
+            params["blur"] = sample_float(rng, preset, "soft_blur", 3)
     else:
         if rng.random() < 0.70:
             params["unsharp"] = round(rng.uniform(0.50, 1.00), 3)
         else:
-            params["blur"] = 1
+            params["blur"] = sample_float(rng, preset, "soft_blur", 3)
 
     return params
 
 
 def ff(value: float) -> str:
     return f"{value:.6f}".rstrip("0").rstrip(".")
+
+
+def drawtext_font_option() -> str:
+    candidates = [
+        Path("C:/Windows/Fonts/arial.ttf"),
+        Path("C:/Windows/Fonts/segoeui.ttf"),
+        Path("C:/Windows/Fonts/calibri.ttf"),
+    ]
+    for path in candidates:
+        if path.exists():
+            font_path = str(path).replace("\\", "/").replace(":", "\\\\:")
+            return f"fontfile={font_path}:"
+    return ""
 
 
 def build_video_filter(params: dict[str, Any]) -> str:
@@ -411,6 +505,7 @@ def build_video_filter(params: dict[str, Any]) -> str:
     crop_shift_x = ff(float(params["crop_shift_x"]))
     crop_shift_y = ff(float(params["crop_shift_y"]))
     noise_seed = int(params["seed"]) % 2147483647
+    font = drawtext_font_option()
 
     if params["blur_bg"]:
         prefix = (
@@ -447,24 +542,59 @@ def build_video_filter(params: dict[str, Any]) -> str:
     if params["hflip"]:
         filters.append("hflip")
 
-    if params["vignette"]:
-        filters.append(f"vignette=PI/{int(params['vignette_angle'])}")
-
     if float(params["unsharp"]) > 0:
         amount = ff(float(params["unsharp"]))
         filters.append(f"unsharp=3:3:{amount}:3:3:0.0")
     elif float(params["blur"]) > 0:
-        filters.append(f"boxblur={int(params['blur'])}:1")
+        filters.append(f"gblur=sigma={ff(float(params['blur']))}")
+
+    if params["edge_frame"]:
+        edge = ff(float(params["edge_frame_size"]))
+        opacity = ff(float(params["edge_frame_opacity"]))
+        filters.extend(
+            [
+                f"drawbox=x=0:y=0:w=iw:h=ih*{edge}:color=black@{opacity}:t=fill",
+                (
+                    f"drawbox=x=0:y=ih-ih*{edge}:w=iw:h=ih*{edge}:"
+                    f"color=black@{opacity}:t=fill"
+                ),
+                f"drawbox=x=0:y=0:w=iw*{edge}:h=ih:color=black@{opacity}:t=fill",
+                (
+                    f"drawbox=x=iw-iw*{edge}:y=0:w=iw*{edge}:h=ih:"
+                    f"color=black@{opacity}:t=fill"
+                ),
+            ]
+        )
 
     if params["overlay"]:
-        text = params["overlay_text"] or "UNIQUIZE"
+        text = escape_drawtext_text(params["overlay_text"] or "UNIQUIZE")
         filters.append(
             "drawtext="
+            f"{font}"
             f"text={text}:"
             "x=w-tw-24:y=h-th-24:"
             "fontsize=24:"
             "fontcolor=white@0.22:"
             "box=1:boxcolor=black@0.12:boxborderw=8"
+        )
+
+    if params["flash_text"]:
+        text = escape_drawtext_text(str(params["flash_text_value"]))
+        x = ff(float(params["flash_text_x"]))
+        y = ff(float(params["flash_text_y"]))
+        opacity = ff(float(params["flash_text_opacity"]))
+        offset = ff(float(params["flash_text_offset"]))
+        period = ff(float(params["flash_text_period"]))
+        duration = ff(float(params["flash_text_duration"]))
+        filters.append(
+            "drawtext="
+            f"{font}"
+            f"text={text}:"
+            f"x=trunc((w-tw)*{x}):"
+            f"y=trunc((h-th)*{y}):"
+            f"fontsize={int(params['flash_text_fontsize'])}:"
+            f"fontcolor={params['flash_text_color']}@{opacity}:"
+            f"enable='lte(mod(t+{offset},{period}),{duration})'"
         )
 
     filters.extend(
@@ -478,10 +608,35 @@ def build_video_filter(params: dict[str, Any]) -> str:
 
 
 def build_audio_filter(params: dict[str, Any]) -> str:
+    speed = ff(float(params["speed"]))
+    base_volume = ff(float(params["volume"]))
+    pulse = ff(float(params["audio_volume_pulse"]))
+    period = ff(float(params["audio_volume_period"]))
+    phase = ff(float(params["audio_volume_phase"]))
+    noise_seed = (int(params["seed"]) + 7919) % 2147483647
+    noise = ff(float(params["audio_noise"]))
+    noise_color = str(params["audio_noise_color"])
     return (
-        f"atempo={ff(float(params['speed']))},"
-        f"volume={ff(float(params['volume']))}"
+        "[0:a:0]"
+        f"atempo={speed},"
+        f"volume=volume='{base_volume}*(1+{pulse}*sin(2*PI*t/{period}+{phase}))':"
+        "eval=frame[a0];"
+        f"anoisesrc=color={noise_color}:amplitude={noise}:"
+        f"sample_rate=48000:seed={noise_seed}[n];"
+        "[a0][n]amix=inputs=2:duration=first:dropout_transition=0:"
+        "normalize=0,alimiter=limit=0.98[a]"
     )
+
+
+def build_filter_complex(params: dict[str, Any], audio_present: bool) -> str:
+    filters = [build_video_filter(params)]
+    if audio_present:
+        filters.append(build_audio_filter(params))
+    return ";".join(filters)
+
+
+def escape_drawtext_text(text: str) -> str:
+    return text.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
 
 
 def normalize_overlay_text(text: str | None) -> str:
@@ -530,14 +685,14 @@ def build_ffmpeg_command(
             "-i",
             str(input_path),
             "-filter_complex",
-            build_video_filter(params),
+            build_filter_complex(params, audio_present),
             "-map",
             "[v]",
         ]
     )
 
     if audio_present:
-        command.extend(["-map", "0:a:0", "-af", build_audio_filter(params)])
+        command.extend(["-map", "[a]"])
     else:
         command.append("-an")
 
@@ -612,12 +767,19 @@ def command_to_string(command: list[str]) -> str:
 
 def summarize_params(params: dict[str, Any]) -> str:
     effects = []
-    if params["vignette"]:
-        effects.append("vignette")
+    if params["edge_frame"]:
+        effects.append(
+            f"edge-frame={params['edge_frame_opacity']}@{params['edge_frame_size']}"
+        )
     if float(params["unsharp"]) > 0:
         effects.append(f"unsharp={params['unsharp']}")
     if float(params["blur"]) > 0:
         effects.append(f"blur={params['blur']}")
+    if params["flash_text"]:
+        effects.append(
+            f"flash-text={params['flash_text_duration']}s/"
+            f"{params['flash_text_opacity']}"
+        )
     if params["overlay"]:
         effects.append("overlay")
     if params["blur_bg"]:
@@ -633,6 +795,8 @@ def summarize_params(params: dict[str, Any]) -> str:
         f"{params['saturation']}, {params['gamma']}) hue={params['hue']} "
         f"noise={params['noise']} "
         f"speed={params['speed']} volume={params['volume']} "
+        f"audio_noise={params['audio_noise']} "
+        f"audio_pulse={params['audio_volume_pulse']} "
         f"trim={params['trim_start']}s crf={params['crf']} "
         f"maxrate={params['maxrate']} {effect_text}"
     )

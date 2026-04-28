@@ -1,6 +1,8 @@
 # User data
 /input/
 /output/
+/_validation_input.mp4
+/_validation_output/
 
 # Python
 __pycache__/

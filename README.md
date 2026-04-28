@@ -14,11 +14,12 @@
 - brightness, contrast, saturation, gamma;
 - hue shift;
 - noise;
-- vignette;
-- unsharp или легкий blur;
+- короткую почти прозрачную вспышку случайного текста;
+- едва заметную темную рамку по краям;
+- unsharp или мягкий blur;
 - иногда horizontal flip;
 - скорость видео;
-- громкость и темп аудио;
+- громкость, темп, тихий шум и плавные микроколебания громкости аудио;
 - trim начала ролика;
 - CRF качества;
 - ограничение bitrate через `-maxrate/-bufsize`, чтобы файлы не раздувались из-за шумов.
@@ -175,9 +176,13 @@ output/003.mp4
 ```json
 "strong": {
   "zoom": [1.16, 1.34],
-  "rotate": [-6.0, 6.0],
+  "rotate": [-9.0, 9.0],
+  "contrast": [0.9, 1.15],
   "saturation": [0.5, 1.75],
   "noise": [4, 8],
+  "audio_noise": [0.00045, 0.0022],
+  "edge_frame_probability": 0.8,
+  "flash_text_opacity": [0.014, 0.04],
   "crf": [24, 28],
   "maxrate": "18M",
   "hflip_probability": 0.35
