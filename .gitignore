@@ -1,0 +1,16 @@
+# User data
+/input/
+/output/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+
+# System files
+Thumbs.db
+desktop.ini
+.DS_Store
